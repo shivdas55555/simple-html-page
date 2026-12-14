@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>webSocket</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+        background-color: #121212;
+        color: #fff;
+      }
+      #log {
+        background: #000;
+        border: 10px;
+        margin: 10px;
+        overflow-y: scroll;
+        border: 1000 px solid #333;
+        height: 300px;
+      }
+      .status-on {
+        color: #00ff00;
+      }
+      .status-off {
+        color: #ff0000;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 style="color: #fff">WebSocket BroadCast Console</h1>
+    <p id="status" class="status-off">Connecting...</p>
+    <form id="msg-form">
+      <input
+        type="text"
+        id="msg-input"
+        placeholder="Enter Cargo... "
+        required
+      />
+      <button type="submit">Deploy Msg</button>
+    </form>
+    <h3>Live Stream Logs:</h3>
+    <pre id="log"></pre>
+  </body>
+  <script>
+    const socket = new WebSocket("ws://localhost:8080");
+
+    const statusEl = document.getElementById("status");
+    const log = document.getElementById("log");
+    const input = document.getElementById("msg-input");
+
+    const appendLog = (label, msg) => {
+      const entry = `${new Date().toLocaleString()}  ${label}  ${msg} \n `;
+      log.textContent = entry + log.textContent;
+    };
+
+    socket.addEventListener("open", () => {
+      statusEl.textContent = "CONNECTED: ws://localhost:8080";
+      statusEl.className = "status-on";
+      appendLog("[SYSTEM]", "Tunnel Established.");
+    });
+    socket.addEventListener("close", () => {
+      statusEl.textContent = "DISCONNECTED";
+      statusEl.className = "status-off";
+      appendLog("[SYSTEM]", "Tunnel Collapsed");
+    });
+    socket.addEventListener("message", (e) => {
+      appendLog("[RECEIVED]", e.data);
+    });
+
+    document.getElementById("msg-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      if (socket.readyState != WebSocket.OPEN) {
+        appendLog("[ERROR]", "server is not open");
+      } else {
+        const msg = input.value.trim();
+        socket.send(msg);
+        appendLog("[SENT]", msg);
+        input.value = "";
+      }
+    });
+  </script>
+</html>
